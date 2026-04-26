@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% block title %} Purchases - Water Marc Builders {% endblock %}
+{% block page_title %}Purchases Management{% endblock %}
+{% block content %}
+
+<!-- Add Purchase Form -->
+<div class="card mb-4">
+    <div class="card-header bg-secondary text-white">
+        <h5 class="mb-0"><i class="fas fa-shopping-cart me-2"></i>Add New Purchase</h5>
+    </div>
+    <div class="card-body">
+        <form action="{{ url_for('add_purchase') }}" method="POST" class="row g-3">
+            <div class="col-12 mb-3">
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="supplier_choice" id="existingSupplier" value="existing" checked>
+                    <label class="form-check-label" for="existingSupplier"><i class="fas fa-user me-1"></i>Select Existing Supplier</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="radio" name="supplier_choice" id="newSupplier" value="new">
+                    <label class="form-check-label" for="newSupplier"><i class="fas fa-user-plus me-1"></i>Add New Supplier</label>
+                </div>
+            </div>
+            
+            <!-- Existing Supplier Selection -->
+            <div class="col-md-4" id="existingSupplierDiv">
+                <label for="supplier_id" class="form-label"><i class="fas fa-user me-1"></i>Supplier</label>
+                <select class="form-select" id="supplier_id" name="supplier_id">
+                    <option value="">-- Select Supplier --</option>
+                    {% for supplier in suppliers %}
+                    <option value="{{ supplier.supplier_id }}">{{ supplier.supplier_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- New Supplier Fields -->
+            <div class="col-md-4 new-supplier-field" style="display: none;">
+                <label for="new_supplier_name" class="form-label"><i class="fas fa-user me-1"></i>New Supplier Name</label>
+                <input type="text" class="form-control" id="new_supplier_name" name="new_supplier_name" placeholder="Supplier name">
+            </div>
+            <div class="col-md-4 new-supplier-field" style="display: none;">
+                <label for="new_supplier_phone" class="form-label"><i class="fas fa-phone me-1"></i>Phone</label>
+                <input type="text" class="form-control" id="new_supplier_phone" name="new_supplier_phone" placeholder="Phone number">
+            </div>
+            <div class="col-md-4 new-supplier-field" style="display: none;">
+                <label for="new_supplier_email" class="form-label"><i class="fas fa-envelope me-1"></i>Email</label>
+                <input type="email" class="form-control" id="new_supplier_email" name="new_supplier_email" placeholder="Email">
+            </div>
+            
+            <!-- Material Selection -->
+            <div class="col-md-4">
+                <label for="material_id" class="form-label"><i class="fas fa-box me-1"></i>Material</label>
+                <select class="form-select" id="material_id" name="material_id">
+                    <option value="">-- Select Material --</option>
+                    {% for material in materials %}
+                    <option value="{{ material.material_id }}">{{ material.material_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="quantity" class="form-label"><i class="fas fa-plus-minus me-1"></i>Quantity</label>
+                <input type="number" class="form-control" id="quantity" name="quantity" placeholder="Quantity">
+            </div>
+            <div class="col-md-4">
+                <label for="unit_price" class="form-label"><i class="fas fa-tag me-1"></i>Unit Price</label>
+                <input type="number" class="form-control" id="unit_price" name="unit_price" placeholder="KSh">
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-secondary"><i class="fas fa-plus-circle me-1"></i>Add Purchase</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Purchases Table -->
+<div class="card mb-4">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-3">
+            <h5 class="mb-0"><i class="fas fa-shopping-cart me-2"></i>All Purchases</h5>
+            <span class="badge bg-light text-dark">{{ purchases|length }} Purchases</span>
+        </div>
+        <div class="bulk-actions" style="display:none;">
+            <span class="text-light me-2">Selected: <span class="selected-count">0</span></span>
+            <form action="{{ url_for('delete_purchases_bulk') }}" method="POST" style="display:inline" onsubmit="return confirm('Are you sure you want to delete selected purchases? This cannot be undone.');">
+                <input type="hidden" name="purchase_ids[]" class="selected-ids">
+                <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash me-1"></i>Delete Selected</button>
+            </form>
+            <button class="btn btn-light btn-sm ms-2" onclick="deselectAll()">Cancel</button>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table id="purchasesTable" class="table table-striped table-hover mb-0">
+                 <thead>
+                     <tr>
+                         <th style="width: 50px;">
+                             <div class="form-check">
+                                 <input class="form-check-input" type="checkbox" id="selectAllPurchases" onchange="toggleSelectAll('purchases')">
+                             </div>
+                         </th>
+                         <th><i class="fas fa-hashtag me-1"></i>ID</th>
+                         <th><i class="fas fa-user me-1"></i>Supplier Name</th>
+                         <th><i class="fas fa-calendar-alt me-1"></i>Purchase Date</th>
+                         <th><i class="fas fa-money-bill me-1"></i>Total Amount</th>
+                     </tr>
+                 </thead>
+                <tbody>
+                    {% for purchase in purchases %}
+                    <tr>
+                        <td>
+                            <div class="form-check">
+                                <input class="form-check-input row-checkbox" type="checkbox" value="{{ purchase.purchase_id }}" data-type="purchases" onchange="rowSelected('purchases')">
+                            </div>
+                        </td>
+                        <td><span class="badge bg-secondary">{{ purchase.purchase_id }}</span></td>
+                        <td><strong>{{ purchase.supplier_name }}</strong></td>
+                        <td>{{ purchase.purchase_date }}</td>
+                          <td><span class="text-success">KSh {{ purchase.total_amount|default(0) }}</span></td>
+                       </tr>
+                     {% endfor %}
+                   </tbody>
+              </table>
+          </div>
+      </div>
+  </div>
+
+  <!-- Suppliers Section -->
+<div class="card">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-3">
+            <h5 class="mb-0"><i class="fas fa-users me-2"></i>All Suppliers</h5>
+            <span class="badge bg-light text-dark">{{ suppliers|length }} Suppliers</span>
+        </div>
+        <div class="bulk-actions" style="display:none;">
+            <span class="text-light me-2">Selected: <span class="selected-count">0</span></span>
+            <form action="{{ url_for('delete_suppliers_bulk') }}" method="POST" style="display:inline" onsubmit="return confirm('Are you sure you want to delete selected suppliers? This cannot be undone.');">
+                <input type="hidden" name="supplier_ids[]" class="selected-ids">
+                <button type="submit" class="btn btn-danger btn-sm"><i class="fas fa-trash me-1"></i>Delete Selected</button>
+            </form>
+            <button class="btn btn-light btn-sm ms-2" onclick="deselectAll()">Cancel</button>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table id="suppliersTable" class="table table-striped table-hover mb-0">
+                 <thead>
+                     <tr>
+                         <th style="width: 50px;">
+                             <div class="form-check">
+                                 <input class="form-check-input" type="checkbox" id="selectAllSuppliers" onchange="toggleSelectAll('suppliers')">
+                             </div>
+                         </th>
+                         <th><i class="fas fa-hashtag me-1"></i>ID</th>
+                         <th><i class="fas fa-user me-1"></i>Supplier Name</th>
+                         <th><i class="fas fa-phone me-1"></i>Phone</th>
+                         <th><i class="fas fa-envelope me-1"></i>Email</th>
+                     </tr>
+                 </thead>
+                <tbody>
+                    {% for supplier in suppliers %}
+                    <tr>
+                        <td>
+                            <div class="form-check">
+                                <input class="form-check-input row-checkbox" type="checkbox" value="{{ supplier.supplier_id }}" data-type="suppliers" onchange="rowSelected('suppliers')">
+                            </div>
+                        </td>
+                        <td><span class="badge bg-secondary">{{ supplier.supplier_id }}</span></td>
+                        <td><strong>{{ supplier.supplier_name }}</strong></td>
+                        <td>{{ supplier.phone }}</td>
+                          <td>{{ supplier.email }}</td>
+                      </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        $('#purchasesTable').DataTable({
+            order: [[1, 'desc']],
+            language: {
+                search: "Search purchases:",
+                lengthMenu: "Show _MENU_ entries"
+            }
+        });
+        
+        // Toggle between existing and new supplier fields
+        $('input[name="supplier_choice"]').change(function() {
+            if ($(this).val() === 'existing') {
+                $('#existingSupplierDiv').show();
+                $('.new-supplier-field').hide();
+                $('#new_supplier_name').prop('required', false);
+            } else {
+                $('#existingSupplierDiv').hide();
+                $('.new-supplier-field').show();
+                $('#new_supplier_name').prop('required', true);
+                $('#supplier_id').prop('required', false);
+            }
+        });
+    });
+</script>
+{% endblock %}
